@@ -8,18 +8,33 @@ public class EnemyControler : MonoBehaviour
         Patrolling,
         Chasing,
         Attacking,
+        Sarching,
     }
 
     public States currentState;
 
     private NavMeshAgent _agent;
 
+    private Transform _playerTransform;
+
+    [SerializeField] private float _detectionRange = 5;
+
+    private float _searchTimer;
+    [SerializeField] private float _searchWaitTime = 15f;
+    [SerializeField] private float _searchRadius = 5f;
+    private Vector3 _playerLastPositionKnown;
+
     [SerializeField] private Transform[] _patrolProints;
     [SerializeField] private int _patrolIndex;
+
+    [SerializeField] private Transform _patrolAreaCenter;
+    [SerializeField] private Vector2 _patrolAreaSize;
     
     void Awake()
     {
         _agent = GetComponent<NavMeshAgent>();
+
+        _playerTransform = GameObject.FindGameObjectWithTag("Player").transform;
     }
 
     void Start()
@@ -39,6 +54,9 @@ public class EnemyControler : MonoBehaviour
             case States.Chasing:
                 Chasing();
                 break;
+            case States.Sarching:
+                Sarch();
+                break;
             case States.Attacking:
                 Attacking();
                 break;        
@@ -47,15 +65,41 @@ public class EnemyControler : MonoBehaviour
 
     void Patrol()
     {
+        if(PlayerRange())
+        {
+            currentState = States.Chasing;
+        }
         if(_agent.remainingDistance < 0.5f)
         {
-            SetRandomPatrolPoint();
+            SetRandomAreaPoint();
         }
     }
 
     void Chasing()
     {
+        _agent.SetDestination(_playerTransform.position);
 
+        if(!PlayerRange())
+        {
+            currentState = States.Sarching;
+        }
+    }
+
+    void Sarch()
+    {
+        _searchTimer += Time.deltaTime;
+
+        if(_searchTimer < _searchWaitTime)
+        {
+            if(_agent.remainingDistance < 0.5f)
+            {
+                SetRandomSearchPoint(_playerLastPositionKnown, _searchRadius);
+            }
+        }
+        else
+        {
+            currentState = States.Patrolling;
+        }
     }
 
     void Attacking()
@@ -68,6 +112,42 @@ public class EnemyControler : MonoBehaviour
         _patrolIndex = Random.Range(0, _patrolProints.Length);
         _agent.SetDestination(_patrolProints[_patrolIndex].position);
 
+    }
+
+    void SetRandomAreaPoint()
+    {
+        float RandomX = Random.Range(-_patrolAreaSize.x/2, _patrolAreaSize.x/2);
+        float RandomY = Random.Range(-_patrolAreaSize.y/2, _patrolAreaSize.y/2);
+
+        Vector3 RandomPoint = new Vector3(_patrolAreaCenter.position.x + RandomX, _patrolAreaCenter.position.y, _patrolAreaCenter.position.z + RandomY);
+
+        _agent.SetDestination(RandomPoint);
+
+    }
+
+    void SetRandomSearchPoint(Vector3 center, float radius)
+    {
+        Vector3 random = center + Random.insideUnitSphere * radius;
+
+        NavMeshHit hit;
+        if(NavMesh.SamplePosition(randomPoint, out hit, 4, NavMesh.AllAreas))
+        {
+            _agent.SetDestination(hit.position);
+        }
+    }
+
+    bool PlayerRange()
+    {
+        return Vector3.Distance(transform.position, _playerTransform.position) < _detectionRange;
+    }
+
+    void OnDrawGizmos()
+    {
+        Gizmos.color = Color.blue;
+        Gizmos.DrawWireCube(_patrolAreaCenter.position, new Vector3(_patrolAreaSize.x, 2, _patrolAreaSize.y));
+
+        Gizmos.color = Color.green;
+        Gizmos.DrawWireSphere(transform.position, _detectionRange);
     }
 
 
