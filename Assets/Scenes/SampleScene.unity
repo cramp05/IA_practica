@@ -758,13 +758,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyControler
   currentState: 0
   _detectionRange: 5
+  _searchWaitTime: 15
+  _searchRadius: 5
   _patrolProints:
   - {fileID: 252193245}
   - {fileID: 470160874}
   - {fileID: 1093567354}
   _patrolIndex: 0
   _patrolAreaCenter: {fileID: 1050687071}
-  _patrolAreaSize: {x: 8, y: 8}
+  _patrolAreaSize: {x: 19.6, y: 18.2}
 --- !u!195 &1331820505
 NavMeshAgent:
   m_ObjectHideFlags: 0

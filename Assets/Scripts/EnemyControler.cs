@@ -82,23 +82,34 @@ public class EnemyControler : MonoBehaviour
         if(!PlayerRange())
         {
             currentState = States.Sarching;
+            _playerLastPositionKnown = _playerTransform.position;
         }
     }
 
     void Sarch()
     {
+        if(PlayerRange())
+        {
+            currentState = States.Chasing;
+            _searchTimer = 0;
+        }
         _searchTimer += Time.deltaTime;
 
         if(_searchTimer < _searchWaitTime)
         {
             if(_agent.remainingDistance < 0.5f)
             {
-                SetRandomSearchPoint(_playerLastPositionKnown, _searchRadius);
+                Vector3 randomPosition;
+                if(SetRandomSearchPoint(_playerLastPositionKnown, _searchRadius, out randomPosition))
+                {
+                    _agent.SetDestination(randomPosition);
+                }
             }
         }
         else
         {
             currentState = States.Patrolling;
+            _searchTimer = 0;
         }
     }
 
@@ -125,15 +136,19 @@ public class EnemyControler : MonoBehaviour
 
     }
 
-    void SetRandomSearchPoint(Vector3 center, float radius)
+    bool SetRandomSearchPoint(Vector3 center, float radius, out Vector3 point)
     {
         Vector3 random = center + Random.insideUnitSphere * radius;
 
         NavMeshHit hit;
-        if(NavMesh.SamplePosition(randomPoint, out hit, 4, NavMesh.AllAreas))
+        if(NavMesh.SamplePosition(random, out hit, 4, NavMesh.AllAreas))
         {
-            _agent.SetDestination(hit.position);
+            point = hit.position;
+            return true;
         }
+        
+        point = Vector3.zero;
+        return false;
     }
 
     bool PlayerRange()
